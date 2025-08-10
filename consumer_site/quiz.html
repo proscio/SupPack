@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SupPack — Quiz</title><link rel="stylesheet" href="assets/theme.css"/>
+<style>
+/* Page-local tweaks */
+input,select,textarea{font-size:1rem}
+.pill-group{display:flex;flex-wrap:wrap;gap:8px}
+.pill-btn{border:2px solid var(--border);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:.95rem;user-select:none;transition:all .2s ease;background:#0e120f}
+.pill-btn:hover{border-color:var(--accent)} .pill-btn.active{border-color:#88c19a;color:#88c19a;font-weight:600}
+.checkbox{align-items:flex-start;white-space:normal}.checkbox input{margin-top:3px}
+</style></head><body>
+<div class="header"><div class="wrap nav"><img src="assets/logo.svg" alt="SupPack logo"/><div class="brand">SupPack</div><span style="flex:1"></span>
+<a href="home.html">Home</a><a href="login.html">Log in</a><a class="btn primary" href="register.html">Start free</a></div></div>
+<main class="wrap section"><div class="card" style="max-width:960px;margin:0 auto">
+<div class="steps-head"><div class="dot" id="d0">1</div><div class="line"></div><div class="dot" id="d1">2</div><div class="line"></div><div class="dot" id="d2">3</div><div class="line"></div><div class="dot" id="d3">4</div></div>
+<h1 class="h2" id="title">Tell us about you</h1><div id="stage"></div>
+<div class="step-actions"><button class="btn" id="backBtn" type="button">Back</button><div class="right"><button class="btn" id="saveBtn" type="button">Save</button><button class="btn primary" id="nextBtn" type="button">Next</button></div></div>
+<p class="hint">We don’t sell data. You’ll need a verified account to download your plan and subscribe.</p></div></main>
+<footer>© <span id="year"></span> SupPack — Not medical advice.</footer>
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+const SKEY='suppack_quiz'; const state = JSON.parse(localStorage.getItem(SKEY) || '{}');
+const steps=[
+ {title:'Tell us about you',render:()=>`<div class="row">
+  <div class="col-6"><label>Name</label><input id="name" value="${state.name||''}" placeholder="Your name"></div>
+  <div class="col-6"><label>Email</label><input id="email" type="email" value="${state.email||''}" placeholder="you@example.com"></div>
+  <div class="col-3"><label>Age</label><input id="age" type="number" min="16" max="90" value="${state.age||''}"></div>
+  <div class="col-3"><label>Weight</label><input id="weight" type="number" min="70" max="500" value="${state.weight||''}"></div>
+  <div class="col-3"><label>Unit</label><select id="unit"><option value="lb" ${state.unit!=='kg'?'selected':''}>Pounds (lb)</option><option value="kg" ${state.unit==='kg'?'selected':''}>Kilograms (kg)</option></select></div>
+  <div class="col-3"><label>Sex</label><select id="sex"><option value="" ${!state.sex?'selected':''} disabled>Select</option><option value="male" ${state.sex==='male'?'selected':''}>Male</option><option value="female" ${state.sex==='female'?'selected':''}>Female</option><option value="other" ${state.sex==='other'?'selected':''}>Other / Prefer not to say</option></select></div>
+ </div>`},
+ {title:'Training habits',render:()=>`<div class="row">
+  <div class="col-4"><label>Training days / week</label><input id="days" type="number" min="0" max="7" value="${state.days??3}"></div>
+  <div class="col-4"><label>Typical workout time</label><select id="time">${['none','morning','afternoon','evening'].map(t=>`<option value="${t}" ${state.time===t?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="col-4"><label>Water (cups/day)</label><input id="water" type="number" min="0" max="30" value="${state.water??6}"></div>
+  <div class="col-12"><label>Primary training types (select all)</label><div class="pill-group" id="trainingPills">
+    ${['Weightlifting','Powerlifting','Calisthenics','Running','Cycling','Team sport','CrossFit','Other'].map(t=>{const key=t.toLowerCase().replace(' ','_').replace(' ','_');const arr=state.trainingTypes||[];const active=arr.includes(key);return `<label class="pill-btn ${active?'active':''}"><input type="checkbox" value="${key}" ${active?'checked':''} hidden>${t}</label>`}).join('')}
+  </div></div></div>`},
+ {title:'Dietary restrictions & safety',render:()=>`<div class="row">
+  <div class="col-4"><label>Vegetarian</label><div class="pill-group">${['No','Yes'].map(v=>{const act=(state.vegetarian?'Yes':'No')===v;return `<label class="pill-btn ${act?'active':''}"><input type="radio" name="vegetarian" value="${v}" ${act?'checked':''} hidden>${v}</label>`}).join('')}</div></div>
+  <div class="col-4"><label>Vegan</label><div class="pill-group">${['No','Yes'].map(v=>{const act=(state.vegan?'Yes':'No')===v;return `<label class="pill-btn ${act?'active':''}"><input type="radio" name="vegan" value="${v}" ${act?'checked':''} hidden>${v}</label>`}).join('')}</div></div>
+  <div class="col-4"><label>Dairy‑free</label><div class="pill-group">${['No','Yes'].map(v=>{const act=(state.dairyFree?'Yes':'No')===v;return `<label class="pill-btn ${act?'active':''}"><input type="radio" name="dairyFree" value="${v}" ${act?'checked':''} hidden>${v}</label>`}).join('')}</div></div>
+  <div class="col-12"><label class="checkbox"><input id="caffeineSensitive" type="checkbox" ${state.caffeineSensitive?'checked':''}> I’m sensitive to caffeine</label></div>
+  <div class="col-12"><label class="checkbox"><input id="onMeds" type="checkbox" ${state.onMeds?'checked':''}> I take prescription medication</label></div>
+ </div>`},
+ {title:'Goals & current stack',render:()=>`<div class="row">
+  <div class="col-12"><label>Goals (select all)</label><div class="pill-group" id="goalsPills">
+    ${['muscle','fatloss','endurance','wellness','focus'].map(g=>{const arr=state.goals||[];const active=arr.includes(g);return `<label class="pill-btn ${active?'active':''}"><input type="checkbox" value="${g}" ${active?'checked':''} hidden>${g}</label>`}).join('')}
+  </div></div>
+  <div class="col-4"><label>Current protein intake (g/day)</label><input id="proteinNow" type="number" min="0" max="400" value="${state.proteinNow||''}"></div>
+  <div class="col-12"><label>Currently taking</label><div class="pill-group" id="stackPills">
+    ${['Protein powder','Creatine monohydrate','Pre‑workout (caffeinated)','Pre‑workout (stimulant‑free)','Probiotic','Multivitamin/mineral','Omega‑3 (EPA+DHA)','Vitamin D3','Magnesium','Electrolytes'].map(v=>{const arr=state.current||[];const active=arr.includes(v);return `<label class="pill-btn ${active?'active':''}"><input type="checkbox" value="${v}" ${active?'checked':''} hidden>${v}</label>`}).join('')}
+  </div></div>
+ </div>`}
+];
+let step=0; const stage=document.getElementById('stage'); const backBtn=document.getElementById('backBtn'); const nextBtn=document.getElementById('nextBtn'); const saveBtn=document.getElementById('saveBtn'); const title=document.getElementById('title');
+function markDots(){for(let i=0;i<4;i++){const el=document.getElementById('d'+i); if(!el)continue; el.classList.toggle('active', i<=step);}}
+function render(){title.textContent=steps[step].title; stage.innerHTML=steps[step].render(); backBtn.disabled=step===0; nextBtn.textContent=(step===steps.length-1)?'Finish':'Next'; markDots();}
+function read(){const q=(s)=>document.querySelector(s); if(step===0){state.name=q('#name').value.trim(); state.email=q('#email').value.trim(); state.age=+q('#age').value||null; state.weight=+q('#weight').value||null; state.unit=q('#unit').value; state.sex=q('#sex').value||null;}
+else if(step===1){state.days=+q('#days').value||0; state.time=q('#time').value; state.water=+q('#water').value||0; state.trainingTypes=[...stage.querySelectorAll('#trainingPills input[type=checkbox]:checked')].map(i=>i.value);}
+else if(step===2){state.vegetarian=(stage.querySelector('input[name="vegetarian"]:checked')?.value||'No')==='Yes'; state.vegan=(stage.querySelector('input[name="vegan"]:checked')?.value||'No')==='Yes'; state.dairyFree=(stage.querySelector('input[name="dairyFree"]:checked')?.value||'No')==='Yes'; state.caffeineSensitive=q('#caffeineSensitive').checked; state.onMeds=q('#onMeds').checked;}
+else if(step===3){state.goals=[...stage.querySelectorAll('#goalsPills input[type=checkbox]:checked')].map(i=>i.value); state.current=[...stage.querySelectorAll('#stackPills input[type=checkbox]:checked')].map(i=>i.value); state.proteinNow=+q('#proteinNow').value||0;} localStorage.setItem(SKEY, JSON.stringify(state));}
+backBtn.onclick=()=>{if(step>0){read();step--;render();}}; nextBtn.onclick=()=>{read(); if(step<steps.length-1){step++;render();} else {location.href='results.html';}}; saveBtn.onclick=()=>{read(); alert('Saved!');};
+document.addEventListener('click', (e)=>{const pill=e.target.closest('.pill-btn'); if(!pill)return; const input=pill.querySelector('input'); if(!input)return; if(input.type==='checkbox'){input.checked=!input.checked; pill.classList.toggle('active', input.checked);} else if(input.type==='radio'){const name=input.name; document.querySelectorAll(`input[type=radio][name="${name}"]`).forEach(r=>{const lbl=r.closest('.pill-btn'); if(lbl) lbl.classList.toggle('active', r===input)}); input.checked=true;}});
+render();
+</script></body></html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Your Results — SupPack</title><link rel="stylesheet" href="assets/theme.css"/></head><body>
+<div class="header"><div class="wrap nav"><img src="assets/logo.svg"/><div class="brand">SupPack</div><span style="flex:1"></span>
+<a href="home.html">Home</a><a href="order.html">Packs</a><a href="store.html">Store</a><a href="login.html">Account</a></div></div>
+<main class="wrap section"><div class="grid">
+<div class="card"><h2 class="h2">Your personalized plan</h2><div id="summary"></div><div id="plan" style="margin-top:8px"></div>
+<div id="advisories" class="note" style="margin-top:8px"></div>
+<div id="gated" class="card" style="margin-top:10px;background:#101412"><strong>Download locked</strong><p class="note">Create an account and verify your email to unlock PDF download.</p><div style="display:flex;gap:8px"><a class="btn primary" href="register.html">Create account</a><a class="btn" href="login.html">I have an account</a></div></div>
+<div id="actions" style="display:none;margin-top:8px"><button class="btn" onclick="window.print()">Download PDF</button></div></div>
+<div class="card"><h2 class="h2">Recommended packs</h2><p class="note">Choose a tier. You can upgrade anytime—most athletes choose <strong>Plus</strong>.</p>
+<div id="tiers"></div></div>
+</div></main>
+<footer>© <span id="y"></span> SupPack</footer>
+<script>
+document.getElementById('y').textContent=new Date().getFullYear();
+let isVerified=false;
+async function status(){const r=await fetch('/api/auth/status'); if(r.ok){const s=await r.json(); if(s.authenticated&&s.verified){isVerified=true;}} document.getElementById('gated').style.display=isVerified?'none':'block'; document.getElementById('actions').style.display=isVerified?'block':'none';}
+async function ensurePlan(){const quiz=JSON.parse(localStorage.getItem('suppack_quiz')||'null'); if(!quiz){alert('Please complete the quiz first.'); location.href='quiz.html'; return;}
+const res=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(quiz)}); if(res.status===401){location.href='login.html';return;} const data=await res.json(); render(data); status(); loadTiers();}
+function render(data){const s=data.summary; summary.innerHTML=[['Age',s.age],['Sex',s.sex],['Weight',s.weight_lb+' lb ('+s.weight_kg+' kg)'],['Goals',s.goals.join(', ')||'—'],['Training types',(s.training_types||[]).join(', ')||'—'],['Training',s.days+'/wk ('+s.time+')'],['Water',s.water+' cups/day']].map(([k,v])=>`<span class='pill'><strong>${k}:</strong> ${v}</span>`).join(' ');
+const planHtml=['<ul class="list">'].concat(data.recommendations.map(r=>`<li><strong>${r.name}:</strong> ${r.dose}<br><span class='note'>${r.timing}${r.notes?' • '+r.notes:''}</span></li>`)).concat(['</ul>']).join(''); plan.innerHTML=`<p><strong>Daily protein target:</strong> ~${data.protein_g} g/day ${data.protein_note||''}</p>`+planHtml;
+advisories.innerHTML=(data.advisories||[]).map(a=>`<div class='pill'>⚑ ${a}</div>`).join('');}
+async function loadTiers(){const r=await fetch('/api/store/tiers'); if(!r.ok){tiers.innerHTML='<p class="note">Create a plan to see packs.</p>'; return;} const d=await r.json(); const order=(k)=>`store.html?tier=${k}`;
+tiers.innerHTML=['basic','plus','pro'].map(k=>{const x=d[k]; const ribbon=(k==='plus')?'<span class="badge">Most popular</span>':''; return `<div class="card" style="margin-bottom:10px">
+<h3 class="h2" style="display:flex;justify-content:space-between;align-items:center">${x.name} ${ribbon} <span class="badge">${x.packs_per_week}/week</span></h3>
+<p class="note">${x.pitch}</p><div class="price">$${(x.price_cents/100).toFixed(0)}/mo</div>
+<ul class="list">${x.perks.map(p=>`<li>${p}</li>`).join('')}</ul>
+<div style="display:flex;gap:8px;margin-top:10px"><a class="btn" href="${order(k)}&mode=compare">Compare tiers</a><a class="btn primary" href="${order(k)}">Choose ${x.name}</a></div></div>`}).join('');}
+ensurePlan();
+</script></body></html>

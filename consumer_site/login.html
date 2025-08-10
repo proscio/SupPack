@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Login — SupPack</title><link rel="stylesheet" href="assets/theme.css"/></head><body>
+<div class="header"><div class="wrap nav"><img src="assets/logo.svg"/><div class="brand">SupPack</div><span style="flex:1"></span><a href="home.html">Home</a></div></div>
+<main class="wrap section"><div class="card" style="max-width:520px;margin:0 auto"><h1 class="h2">Log in</h1>
+<label>Email</label><input id="email"/><label>Password</label><input id="password" type="password"/>
+<div style="margin-top:12px"><button class="btn primary" onclick="login()">Log in</button> <a class="btn" href="register.html">Create account</a></div>
+<p id="msg" class="note" style="margin-top:8px"></p></div></main>
+<script>async function login(){const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});const d=await r.json();msg.textContent=d.message||'';if(r.ok) location.href='results.html';}</script>
+</body></html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Checkout — SupPack</title>
+  <link rel="stylesheet" href="assets/theme.css"/>
+  <style>
+    /* Page-local helpers */
+    .selected { outline:2px solid var(--accent); }
+    .preview-grid { display:grid; gap:10px; grid-template-columns:repeat(2,1fr); }
+    @media (max-width:900px){ .preview-grid{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="wrap nav">
+      <img src="assets/logo.svg" alt="SupPack logo"/><div class="brand">SupPack</div>
+      <span style="flex:1"></span>
+      <a href="home.html">Home</a>
+      <a href="results.html">Plan</a>
+      <a href="order.html">Compare</a>
+    </div>
+  </div>
+
+  <main class="wrap section">
+    <div class="grid">
+      <!-- Choose tier -->
+      <div class="card">
+        <h2 class="h2">1) Choose your pack</h2>
+        <div id="packSel" class="grid"></div>
+      </div>
+
+      <!-- Live preview -->
+      <div class="card">
+        <h2 class="h2">Preview your weekly packs</h2>
+        <div id="preview" class="note">Loading preview…</div>
+      </div>
+
+      <!-- Add-ons & consulting -->
+      <div class="card">
+        <h2 class="h2">2) Add‑ons & consulting</h2>
+        <div class="pill-group" id="addons"></div>
+        <div style="margin-top:10px">
+          <label class="checkbox">
+            <input id="consult" type="checkbox"> Add a 30‑minute nutrition consult ($19)
+          </label>
+        </div>
+      </div>
+
+      <!-- Shipping -->
+      <div class="card">
+        <h2 class="h2">3) Shipping</h2>
+        <div class="row">
+          <div class="col-6"><label>Full name</label><input id="ship_name"></div>
+          <div class="col-6"><label>Phone</label><input id="ship_phone"></div>
+          <div class="col-12"><label>Address</label><input id="ship_addr"></div>
+          <div class="col-6"><label>City</label><input id="ship_city"></div>
+          <div class="col-3"><label>State</label><input id="ship_state"></div>
+          <div class="col-3"><label>ZIP</label><input id="ship_zip"></div>
+        </div>
+      </div>
+
+      <!-- Payment -->
+      <div class="card">
+        <h2 class="h2">4) Pay</h2>
+        <div class="row">
+          <div class="col-6"><button class="btn primary" id="btnStripe">Pay with Card (Stripe)</button></div>
+          <div class="col-6"><button class="btn" id="btnPayPal">Pay with PayPal</button></div>
+        </div>
+        <p id="msg" class="note" style="margin-top:8px"></p>
+      </div>
+    </div>
+  </main>
+
+  <footer>© <span id="y"></span> SupPack</footer>
+
+  <script>
+    document.getElementById('y').textContent = new Date().getFullYear();
+
+    // ----- State -----
+    const params = new URLSearchParams(location.search);
+    let selTier = (params.get('tier') || 'plus').toLowerCase(); // default: Plus
+    let tiersCache = null;
+
+    // ----- UI Builders -----
+    function tierCard(key, data){
+      const active = key === selTier ? 'selected' : '';
+      return `
+        <label class="card ${active}" data-tier="${key}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>${data.name}</strong>
+            <span class="badge">${data.packs_per_week}/week</span>
+          </div>
+          <div class="price">$${(data.price_cents/100).toFixed(0)}/mo</div>
+          <p class="note">${data.pitch}</p>
+          <ul class="list">${data.perks.map(p=>`<li>${p}</li>`).join('')}</ul>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn" data-action="choose" data-tier="${key}">Select ${data.name}</button>
+            <a class="btn" href="order.html">Compare</a>
+          </div>
+        </label>
+      `;
+    }
+
+    function renderPacks(tiers){
+      const order = ['basic','plus','pro'];
+      packSel.innerHTML = order.map(k => tierCard(k, tiers[k])).join('');
+    }
+
+    function renderAddons(addons){
+      addons.innerHTML = addons.map(a => `
+        <label class="pill-btn">
+          <input type="checkbox" value="${a.id}" hidden>
+          ${a.name} (+$${(a.price_cents/100).toFixed(0)})
+        </label>
+      `).join('');
+    }
+
+    function renderPreview(data){
+      // 7-day compact preview
+      const daysHtml = data.days.map(d=>{
+        const packs = d.packs.map(p=>{
+          const chips = p.items.map(it=>`<span class="pill">${it.label}</span>`).join(' ');
+          return `
+            <div class="card" style="margin:6px 0">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong>${p.time}</strong>
+                <span class="badge">3 items</span>
+              </div>
+              <div style="margin-top:6px">${chips}</div>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div>
+            <h4 class="h2" style="margin:6px 0">${d.day}</h4>
+            ${packs}
+          </div>
+        `;
+      }).join('');
+
+      preview.innerHTML = `
+        <div class="note" style="margin-bottom:8px">
+          Representative layout for the <strong>${data.tier.toUpperCase()}</strong> tier
+          (${data.packs_per_week} packs/week). Final mix adapts to your quiz and admin adjustments.
+        </div>
+        <div class="preview-grid">${daysHtml}</div>
+      `;
+    }
+
+    // ----- Data Fetchers -----
+    async function loadTiers(){
+      const r = await fetch('/api/store/tiers');
+      if(!r.ok) throw new Error('tiers');
+      tiersCache = await r.json();
+      renderPacks(tiersCache);
+    }
+
+    async function loadPreview(){
+      try{
+        const r = await fetch('/api/packs/preview?tier=' + encodeURIComponent(selTier));
+        if(!r.ok) throw 0;
+        renderPreview(await r.json());
+      } catch(e){
+        preview.innerHTML = '<span class="note">Preview unavailable. Complete your plan first.</span>';
+      }
+    }
+
+    // ----- Events -----
+    document.addEventListener('click', (e)=>{
+      // Tier choose button or card click
+      const chooseBtn = e.target.closest('[data-action="choose"]');
+      const card = e.target.closest('label.card[data-tier]');
+      if(chooseBtn || card){
+        selTier = (chooseBtn?.dataset.tier || card?.dataset.tier || selTier).toLowerCase();
+        renderPacks(tiersCache);
+        loadPreview();
+        return;
+      }
+
+      // Toggle pill add-ons
+      const pill = e.target.closest('.pill-btn');
+      if(pill){
+        const input = pill.querySelector('input');
+        if(input){ input.checked = !input.checked; pill.classList.toggle('active', input.checked); }
+      }
+    });
+
+    function collectOrder(){
+      const addIds = [...document.querySelectorAll('#addons input[type=checkbox]:checked')].map(i=>i.value);
+      return {
+        tier: selTier,
+        addons: addIds,
+        consult: document.getElementById('consult').checked,
+        shipping: {
+          name: ship_name.value, phone: ship_phone.value, address: ship_addr.value,
+          city: ship_city.value, state: ship_state.value, zip: ship_zip.value
+        }
+      };
+    }
+
+    async function payStripe(){
+      const order = collectOrder();
+      const r = await fetch('/api/checkout/create-session', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(order)
+      });
+      const d = await r.json();
+      if(d.url) location.href = d.url; else msg.textContent = d.message || 'Stripe unavailable.';
+    }
+
+    async function payPayPal(){
+      const order = collectOrder();
+      const r = await fetch('/api/checkout/paypal/create-order', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(order)
+      });
+      const d = await r.json();
+      if(d.approval_url) location.href = d.approval_url; else msg.textContent = d.message || 'PayPal unavailable.';
+    }
+
+    // Bind pay buttons
+    document.getElementById('btnStripe').onclick = payStripe;
+    document.getElementById('btnPayPal').onclick = payPayPal;
+
+    // ----- Boot -----
+    (async function init(){
+      try{
+        await loadTiers();
+        await loadPreview();
+      }catch(e){
+        packSel.innerHTML = '<div class="card">Could not load tiers. Try again.</div>';
+        preview.innerHTML = '<span class="note">Preview unavailable.</span>';
+      }
+    })();
+  </script>
+</body>
+</html>

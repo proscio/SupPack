@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin — Consulting</title>
+  <link rel="stylesheet" href="assets/theme.css"/>
+</head>
+<body>
+  <div class="header"><div class="wrap nav"><img src="assets/logo.svg"/><div class="brand">Admin</div>
+    <span style="flex:1"></span>
+    <a href="index.html">Overview</a>
+    <a href="users.html">Users</a>
+    <a href="consult.html">Consulting</a>
+  </div></div>
+
+  <main class="wrap section">
+    <div class="card">
+      <h1 class="h2">Consulting sessions</h1>
+      <div id="rows"></div>
+    </div>
+  </main>
+
+  <footer>© <span id="y"></span> SupPack Admin</footer>
+  <script>
+    document.getElementById('y').textContent=new Date().getFullYear();
+
+    async function load(){
+      const r = await fetch('/api/admin/consult');
+      if(!r.ok){ rows.innerHTML = '<p class="note">Admin login required.</p>'; return; }
+      const items = await r.json();
+      rows.innerHTML = items.map(x=>`
+        <div class="card" style="margin:8px 0">
+          <div class="row">
+            <div class="col-6">
+              <div><strong>ID:</strong> ${x.id}</div>
+              <div><strong>User:</strong> ${x.user_id}</div>
+              <div><strong>Status:</strong> ${x.status}</div>
+              <div><strong>Start:</strong> ${x.start_at || '—'}</div>
+              <div><strong>Video:</strong> ${x.video_url ? `<a href="${x.video_url}" target="_blank">Link</a>` : '—'}</div>
+              <div class="note">${x.notes||''}</div>
+            </div>
+            <div class="col-6">
+              <label>Update status</label>
+              <select id="s_${x.id}">
+                ${['pending','booked','completed','canceled'].map(s=>`<option value="${s}" ${x.status===s?'selected':''}>${s}</option>`).join('')}
+              </select>
+              <label>Start time (ISO, UTC)</label>
+              <input id="t_${x.id}" value="${x.start_at || ''}">
+              <label>Video link</label>
+              <input id="v_${x.id}" value="${x.video_url || ''}">
+              <label>Notes</label>
+              <textarea id="n_${x.id}" rows="3">${x.notes || ''}</textarea>
+              <div style="margin-top:8px">
+                <button class="btn primary" onclick="save(${x.id})">Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('') || '<p class="note">No sessions yet.</p>';
+    }
+
+    async function save(id){
+      const payload = {
+        id,
+        status: document.getElementById('s_'+id).value,
+        start_at: document.getElementById('t_'+id).value,
+        video_url: document.getElementById('v_'+id).value,
+        notes: document.getElementById('n_'+id).value
+      };
+      const r = await fetch('/api/admin/consult/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      if(r.ok){ load(); }
+    }
+
+    load();
+  </script>
+</body>
+</html>

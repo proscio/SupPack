@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>SupPack — Sustainable Supplement Packs</title>
+  <link rel="stylesheet" href="assets/theme.css"/>
+  <style>
+    /* Page-local sugar (works with existing theme) */
+    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .kpi{background:#0f1311;border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center}
+    .kpi .num{font-weight:800;font-size:1.4rem}
+    .logo-row{display:flex;flex-wrap:wrap;gap:12px;opacity:.7}
+    .logo-row img{height:34px;filter:grayscale(1)}
+    .quote{border-left:3px solid var(--accent);padding-left:10px;margin:8px 0}
+    .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .gallery img{width:100%;height:180px;object-fit:cover;border-radius:12px;border:1px solid var(--border)}
+    .section .h2 .small{font-weight:400;color:var(--muted);font-size:.9rem;margin-left:8px}
+    html{scroll-behavior:smooth}
+
+  </style>
+</head>
+<body>
+
+  <!-- Sticky header -->
+  <div class="header">
+    <div class="wrap nav">
+      <img src="assets/logo.svg" alt="SupPack logo"/><div class="brand">SupPack</div>
+      <span style="flex:1"></span>
+      <a href="#features">Features</a>
+      <a href="#packs">Packs</a>
+      <a href="#consulting">Consulting</a>
+      <a href="quiz.html">Quiz</a>
+      <a href="login.html">Log in</a>
+      <a class="btn primary" href="register.html">Start free</a>
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <section class="hero-full" id="top">
+    <img class="hero-bg" src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2400&auto=format&fit=crop" alt="Athlete training background"/>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div class="pill">Sustainable performance</div>
+      <h1 class="h1">Personalized supplement packs. Weekly. Simple.</h1>
+      <p class="note">Your training, diet, and goals — distilled into ready‑to‑use packs with less waste and fewer decisions.</p>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:10px">
+        <a class="btn primary" href="quiz.html">Build your plan</a>
+        <a class="btn" href="#consulting">Talk to a coach</a>
+      </div>
+      <div class="wrap" style="margin-top:18px">
+        <div class="kpis">
+          <div class="kpi"><div class="num">7–28</div><div class="note">Packs/week</div></div>
+          <div class="kpi"><div class="num">3</div><div class="note">Personalized tiers</div></div>
+          <div class="kpi"><div class="num"><span id="y"></span></div><div class="note">Built to last</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="wrap section">
+    <div class="grid">
+      <div class="card">
+        <h2 class="h2">Why SupPack</h2>
+        <ul class="list">
+          <li>Algorithm‑guided personalization (training, diet, goals)</li>
+          <li>Time‑of‑day splits: Morning / Pre / Post / Evening</li>
+          <li>Evidence‑leaning essentials — no hype ingredients</li>
+          <li>Lower‑waste packaging & earth‑tone brand you’ll be proud to use</li>
+        </ul>
+        <div class="logo-row" style="margin-top:10px">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/3/3a/Generic_Gym_Icon.png" alt="Gym icon"/>
+          <img src="https://upload.wikimedia.org/wikipedia/commons/3/3f/Dumbbell_icon.png" alt="Dumbbell icon"/>
+          <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/Running_icon_-_Noun_Project_11025.svg" alt="Run icon"/>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="h2">How it works <span class="small">(about 2 minutes)</span></h2>
+        <ol class="list">
+          <li>Take the quick quiz</li>
+          <li>Get a personalized plan (download unlocked after verifying your account)</li>
+          <li>Pick a pack tier and checkout (+ optional consult)</li>
+          <li>We deliver — you stick to the routine</li>
+        </ol>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <a class="btn" href="quiz.html">Start quiz</a>
+          <a class="btn" href="#packs">Compare tiers</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Packs -->
+  <section id="packs" class="wrap section">
+    <h2 class="h2">Packs built for real training</h2>
+    <div id="tierCards" class="grid"></div>
+    <div style="margin-top:10px">
+      <a class="btn primary" href="order.html">See comparison</a>
+      <a class="btn" href="store.html">Go to checkout</a>
+    </div>
+  </section>
+
+  <!-- Product imagery (royalty-free, open source) -->
+  <section class="wrap section" id="gallery">
+    <h2 class="h2">What you’ll get <span class="small">(*sample imagery)</span></h2>
+    <div class="gallery">
+      <img src="https://images.unsplash.com/photo-1594737625785-c6683fc57a5d?q=80&w=1200&auto=format&fit=crop" alt="Supplements sample 1">
+      <img src="https://images.unsplash.com/photo-1605296867304-46d5465a13f1?q=80&w=1200&auto=format&fit=crop" alt="Supplements sample 2">
+      <img src="https://images.unsplash.com/photo-1545287072-9f3d990d2d49?q=80&w=1200&auto=format&fit=crop" alt="Shaker bottle">
+    </div>
+    <p class="note" style="margin-top:8px">Images used for demonstration; products are tailored to your plan.</p>
+  </section>
+
+  <!-- Quotes (no section link needed) -->
+  <section class="wrap section" id="quotes">
+    <div class="card">
+      <h2 class="h2">Words we live by</h2>
+      <div class="quote"><strong>“You don’t rise to the level of your goals. You fall to the level of your systems.”</strong><br/><span class="note">— James Clear</span></div>
+      <div class="quote"><strong>“It’s not about perfect. It’s about effort.”</strong><br/><span class="note">— Jillian Michaels</span></div>
+      <div class="quote"><strong>“Hard work beats talent when talent doesn’t work hard.”</strong><br/><span class="note">— Tim Notke</span></div>
+    </div>
+  </section>
+
+  <!-- Algorithm explanation -->
+  <section class="wrap section" id="algorithm">
+    <div class="card">
+      <h2 class="h2">Our algorithm, simply put</h2>
+      <p class="note">
+        We look at training frequency & type (weightlifting, endurance, team sport, CrossFit), your dietary pattern
+        (vegetarian/vegan/dairy‑free), caffeine sensitivity, and current stack. Then we calibrate protein targets, split timing
+        (morning / pre / post / evening), and suggest a minimal, high‑yield set of supplements.
+      </p>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <a class="btn" href="quiz.html">Run my numbers</a>
+        <a class="btn" href="results.html">See an example plan</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Consulting -->
+  <section id="consulting" class="wrap section">
+    <div class="grid">
+      <div class="card">
+        <h2 class="h2">One‑on‑one nutrition consulting</h2>
+        <p class="note">
+          Want a real human to sanity‑check your plan and dial in the details? Our consultants help align training, diet,
+          and supplements so you can progress with confidence.
+        </p>
+        <ul class="list">
+          <li>30‑minute video session tailored to your goals</li>
+          <li>Action steps you can apply this week</li>
+          <li>Option to adjust your SupPack mix on the spot</li>
+        </ul>
+        <div style="display:flex; gap:8px; margin-top:10px">
+          <a class="btn primary" href="consult.html">See availability</a>
+          <a class="btn" href="results.html">Review my plan first</a>
+        </div>
+        <p class="note" style="margin-top:8px">From $19 per session for subscribers.</p>
+      </div>
+
+      <div class="card">
+        <h3 class="h2" style="display:flex;justify-content:space-between;align-items:center">
+          Next available times <span class="badge">Live preview</span>
+        </h3>
+        <div id="consultSlots" style="margin-top:8px"></div>
+        <div style="margin-top:12px">
+          <a class="btn" href="consult.html">Book a session</a>
+        </div>
+        <p class="note" style="margin-top:8px">
+          Prefer your own platform? We’ll send a Zoom/Meet link—or add one after booking.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="wrap section" id="cta">
+    <div class="card" style="text-align:center">
+      <h2 class="h2">Ready to simplify your routine?</h2>
+      <p class="note">Take the quiz, pick a tier, and we’ll handle the rest.</p>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:8px">
+        <a class="btn primary" href="quiz.html">Build your plan</a>
+        <a class="btn" href="store.html">Checkout</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>© <span id="yf"></span> SupPack — Not medical advice.</footer>
+
+  <script>
+    // Footer years
+    document.getElementById('y').textContent = new Date().getFullYear();
+    document.getElementById('yf').textContent = new Date().getFullYear();
+
+    // Load tier cards
+    (async function(){
+      try{
+        const r = await fetch('/api/store/tiers');
+        if(!r.ok) throw 0;
+        const d = await r.json();
+        const order = ['basic','plus','pro'];
+        tierCards.innerHTML = order.map(k=>{
+          const x = d[k];
+          const ribbon = (k==='plus') ? '<span class="badge">Most popular</span>' : '';
+          return `<div class="card">
+            <h3 class="h2" style="display:flex;justify-content:space-between;align-items:center">
+              ${x.name} ${ribbon} <span class="badge">${x.packs_per_week}/week</span>
+            </h3>
+            <p class="note">${x.pitch}</p>
+            <div class="price">$${(x.price_cents/100).toFixed(0)}/mo</div>
+            <ul class="list">${x.perks.map(p=>`<li>${p}</li>`).join('')}</ul>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <a class="btn" href="results.html">View plan</a>
+              <a class="btn primary" href="store.html?tier=${k}">Choose ${x.name}</a>
+            </div>
+          </div>`;
+        }).join('');
+      } catch(e){
+        tierCards.innerHTML = '<div class="card">Complete the quiz to see your pack options.</div>';
+      }
+    })();
+
+    // Show the next 3 consulting slots (requires login for real data)
+    (async function () {
+      try {
+        const r = await fetch('/api/consult/slots');
+        if (!r.ok) throw 0;
+        const slots = (await r.json()).slice(0, 3);
+        consultSlots.innerHTML = slots.length
+          ? slots.map(s => `<span class="pill">${s}</span>`).join(' ')
+          : '<span class="note">New times posted daily.</span>';
+      } catch (e) {
+        consultSlots.innerHTML = '<span class="note">Log in to see availability.</span>';
+      }
+    })();
+  </script>
+</body>
+</html>

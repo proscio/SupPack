@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Consulting — SupPack</title>
+  <link rel="stylesheet" href="assets/theme.css"/>
+</head>
+<body>
+  <div class="header">
+    <div class="wrap nav">
+      <img src="assets/logo.svg" alt="SupPack logo"/><div class="brand">SupPack</div>
+      <span style="flex:1"></span>
+      <a href="home.html">Home</a>
+      <a href="quiz.html">Quiz</a>
+      <a href="results.html">Plan</a>
+      <a href="store.html">Store</a>
+    </div>
+  </div>
+
+  <main class="wrap section">
+    <div class="grid">
+      <div class="card">
+        <h1 class="h2">Book a nutrition consult</h1>
+        <p class="note">Choose a time and we’ll confirm instantly. Your meeting link appears below once assigned.</p>
+
+        <div style="margin:10px 0">
+          <label>Available slots (UTC)</label>
+          <select id="slot"></select>
+        </div>
+        <label>What would you like to cover?</label>
+        <textarea id="notes" rows="4" placeholder="Goals, training history, concerns..."></textarea>
+
+        <div style="margin-top:10px">
+          <button class="btn primary" id="bookBtn">Book session</button>
+        </div>
+        <p id="msg" class="note" style="margin-top:10px"></p>
+      </div>
+
+      <div class="card">
+        <h2 class="h2">Your sessions</h2>
+        <div id="list"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>© <span id="y"></span> SupPack</footer>
+  <script>
+    document.getElementById('y').textContent=new Date().getFullYear();
+
+    async function loadSlots(){
+      const r = await fetch('/api/consult/slots');
+      if(!r.ok){ msg.textContent='Log in to see consultant availability.'; return; }
+      const slots = await r.json();
+      slot.innerHTML = slots.map(s=>`<option value="${s}">${s}</option>`).join('');
+    }
+
+    async function book(){
+      const r = await fetch('/api/consult/book', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ start_at: slot.value, notes: notes.value })
+      });
+      const d = await r.json();
+      msg.textContent = d.message || (r.ok ? 'Booked!' : 'Error booking');
+      if(r.ok) { notes.value=''; await mine(); }
+    }
+
+    async function mine(){
+      const r = await fetch('/api/consult/mine');
+      if(!r.ok){ list.innerHTML='<p class="note">No sessions yet.</p>'; return; }
+      const items = await r.json();
+      list.innerHTML = items.map(x=>`
+        <div class="card" style="margin-bottom:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>${x.status}</strong> — ${x.start_at || 'unscheduled'}</div>
+            <div class="pill">${x.video_url ? 'Link ready' : 'Link pending'}</div>
+          </div>
+          <div class="note">${x.notes || ''}</div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            ${x.video_url ? `<a class="btn primary" href="${x.video_url}" target="_blank">Join session</a>`:''}
+            <button class="btn" onclick="cancel(${x.id})">Cancel</button>
+          </div>
+        </div>
+      `).join('') || '<p class="note">No sessions yet.</p>';
+    }
+
+    async function cancel(id){
+      const r = await fetch('/api/consult/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+      if(r.ok){ mine(); }
+    }
+
+    document.getElementById('bookBtn').onclick = book;
+    loadSlots(); mine();
+  </script>
+</body>
+</html>

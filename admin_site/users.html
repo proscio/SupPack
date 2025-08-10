@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin — Users</title>
+  <link rel="stylesheet" href="assets/theme.css"/>
+</head>
+<body>
+  <div class="header"><div class="wrap nav"><img src="assets/logo.svg"/><div class="brand">Admin</div>
+    <span style="flex:1"></span>
+    <a href="index.html">Overview</a>
+    <a href="users.html">Users</a>
+    <a href="consult.html">Consulting</a>
+  </div></div>
+
+  <main class="wrap section">
+    <div class="grid">
+      <div class="card">
+        <h2 class="h2">Create user</h2>
+        <label>Email</label><input id="new_email">
+        <label>Password</label><input id="new_pw" type="password">
+        <label>Admin?</label>
+        <select id="new_admin"><option value="0">No</option><option value="1">Yes</option></select>
+        <div style="margin-top:8px"><button class="btn primary" onclick="createUser()">Create</button></div>
+        <p id="msg1" class="note"></p>
+      </div>
+
+      <div class="card">
+        <h2 class="h2">Reset password</h2>
+        <label>User ID</label><input id="uid">
+        <label>New password</label><input id="new_pw2" type="password">
+        <div style="margin-top:8px"><button class="btn" onclick="resetPw()">Update</button></div>
+        <p id="msg2" class="note"></p>
+      </div>
+
+      <div class="card">
+        <h2 class="h2">All users</h2>
+        <pre id="users" class="note"></pre>
+      </div>
+    </div>
+  </main>
+
+  <footer>© <span id="y"></span> SupPack Admin</footer>
+  <script>
+    document.getElementById('y').textContent=new Date().getFullYear();
+
+    async function listUsers(){
+      const r = await fetch('/api/admin/users');
+      users.textContent = r.ok ? JSON.stringify(await r.json(), null, 2) : 'Admin login required.';
+    }
+
+    async function createUser(){
+      const payload = { email: new_email.value, password: new_pw.value, is_admin: new_admin.value==='1' };
+      const r = await fetch('/api/admin/users/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const d = await r.json(); msg1.textContent = d.message || (r.ok?'Created':'Error');
+      listUsers();
+    }
+
+    async function resetPw(){
+      const payload = { user_id: Number(uid.value), new_password: new_pw2.value };
+      const r = await fetch('/api/admin/users/reset-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const d = await r.json(); msg2.textContent = d.message || (r.ok?'Updated':'Error');
+    }
+
+    listUsers();
+  </script>
+</body>
+</html>
