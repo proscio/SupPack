@@ -1,11 +1,37 @@
 import os, json, datetime as dt, secrets
-from flask import Flask, jsonify, request, send_from_directory, redirect
+from flask import Flask, jsonify, request, send_from_directory, redirect, Blueprint
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, login_user, login_required, logout_user, current_user, UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from flask_cors import CORS
 from datetime import datetime, timedelta
+from .services_quiz import next_questions, craft_plan
+
+quiz_bp = Blueprint("quiz", __name__, url_prefix="/api/quiz")
+
+@quiz_bp.get("/schema")
+def quiz_schema():
+    answers = request.args.to_dict(flat=True)
+    # coerce some ints where expected, left simple for brevity
+    qs = next_questions(answers)
+    payload = []
+    for q in qs:
+        payload.append({
+            "key": q.key,
+            "prompt": q.prompt,
+            "kind": q.kind,
+            "options": q.options or [],
+            "required": q.required
+        })
+    return jsonify({"questions": payload})
+
+@quiz_bp.post("/plan")
+def quiz_plan():
+    data = request.get_json(force=True) or {}
+    plan = craft_plan(data)
+    return jsonify({"plan": plan})
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONSUMER_DIR = os.path.abspath(os.path.join(BASE_DIR, '..', 'consumer_site'))
@@ -20,6 +46,11 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 db = SQLAlchemy(app)
+
+app.register_blueprint(quiz_bp)
+with app.app_context():
+    db.create_all()
+
 login_manager = LoginManager(app)
 login_manager.login_view = '/consumer/login.html'
 
