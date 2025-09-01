@@ -1,61 +1,115 @@
-from sqlalchemy.orm import declarative_base
-from sqlalchemy import Column, Integer, String, Float, Boolean, Text, ForeignKey
+from datetime import datetime
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.dialects.sqlite import JSON
+from sqlalchemy import Index, UniqueConstraint
 
-Base = declarative_base()
+db = SQLAlchemy()
 
-class Supplement(Base):
+class User(db.Model):
+    __tablename__ = "users"
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(255), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False, default="")
+    name = db.Column(db.String(120))
+    is_admin = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class Supplement(db.Model):
     __tablename__ = "supplements"
-    id = Column(String, primary_key=True)
-    display_name = Column(String, nullable=False)
-    category = Column(String, nullable=False)
-    unit = Column(String)
-    default_dose = Column(Float)
-    flavorable = Column(Boolean, default=False)
+    id = db.Column(db.Integer, primary_key=True)
+    sku = db.Column(db.String(64), unique=True, nullable=False)
+    name = db.Column(db.String(120), nullable=False)
+    category = db.Column(db.String(32), nullable=False)
+    subtype = db.Column(db.String(32))
+    brand = db.Column(db.String(64))
+    form = db.Column(db.String(32))
+    is_vegan = db.Column(db.Boolean, default=False)
+    is_dairy_free = db.Column(db.Boolean, default=False)
+    has_caffeine = db.Column(db.Boolean, default=False)
+    caffeine_mg_per_serv = db.Column(db.Integer, default=0)
+    protein_g_per_serv = db.Column(db.Integer, default=0)
+    calories_per_serv = db.Column(db.Integer, default=0)
+    servings_per_unit = db.Column(db.Integer, default=30)
+    allergens = db.Column(JSON, default=list)
+    tags = db.Column(JSON, default=list)
+    dosing = db.Column(JSON, default=dict)
+    active = db.Column(db.Boolean, default=True)
+    recommendation_weight = db.Column(db.Integer, default=100)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (Index("ix_supp_category","category"),)
 
-class Flavor(Base):
-    __tablename__ = "flavors"
-    id = Column(String, primary_key=True)
-    name = Column(String, nullable=False)
+class Inventory(db.Model):
+    __tablename__ = "inventory"
+    id = db.Column(db.Integer, primary_key=True)
+    supplement_id = db.Column(db.Integer, db.ForeignKey("supplements.id"), nullable=False)
+    on_hand_units = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, default=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    supplement = db.relationship("Supplement", backref="inventory_rows", lazy="joined")
+    __table_args__ = (UniqueConstraint("supplement_id", name="uq_inventory_supplement"),)
 
-class SupplementFlavor(Base):
-    __tablename__ = "supplement_flavors"
-    supplement_id = Column(String, ForeignKey("supplements.id"), primary_key=True)
-    flavor_id = Column(String, ForeignKey("flavors.id"), primary_key=True)
+class Rule(db.Model):
+    __tablename__ = "rules"
+    id = db.Column(db.Integer, primary_key=True)
+    supplement_id = db.Column(db.Integer, db.ForeignKey("supplements.id"), nullable=False)
+    name = db.Column(db.String(120), nullable=False)
+    logic = db.Column(JSON, nullable=False)
+    priority = db.Column(db.Integer, default=100)
+    supplement = db.relationship("Supplement", backref="rules", lazy="joined")
 
-class SupplementRule(Base):
-    __tablename__ = "supplement_rules"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    supplement_id = Column(String, ForeignKey("supplements.id"), nullable=False)
-    priority = Column(Integer, default=100)
-    predicate_json = Column(Text, nullable=False)
-    slots_json = Column(Text)
-    score = Column(Integer, default=10)
+class QuizQuestion(db.Model):
+    __tablename__ = "quiz_questions"
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(64), unique=True, nullable=False)
+    prompt = db.Column(db.String(500), nullable=False)
+    kind = db.Column(db.String(16), nullable=False)
+    options = db.Column(JSON, default=list)
+    required = db.Column(db.Boolean, default=True)
+    order = db.Column(db.Integer, default=100)
+    visible_if = db.Column(db.JSON, default=None)
 
-class DosingRule(Base):
-    __tablename__ = "dosing_rules"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    supplement_id = Column(String, ForeignKey("supplements.id"), nullable=False)
-    formula_json = Column(Text, nullable=False)
-    min_dose = Column(Float)
-    max_dose = Column(Float)
+class EmailTemplate(db.Model):
+    __tablename__ = "email_templates"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), unique=True, nullable=False)
+    subject = db.Column(db.String(255), nullable=False)
+    html = db.Column(db.Text, default="")
+    text = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-class Plan(Base):
-    __tablename__ = "plans"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    snapshot_json = Column(Text, nullable=False)
+class EmailSubscriber(db.Model):
+    __tablename__ = "email_subscribers"
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(255), unique=True, nullable=False)
+    name = db.Column(db.String(120))
+    tags = db.Column(JSON, default=list)
+    active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-class PlanPack(Base):
-    __tablename__ = "plan_packs"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    plan_id = Column(Integer, ForeignKey("plans.id"))
-    day_of_week = Column(Integer, nullable=False)
-    time_slot = Column(String, nullable=False)
-    tier = Column(String, nullable=False)
+class EmailCampaign(db.Model):
+    __tablename__ = "email_campaigns"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), unique=True, nullable=False)
+    template_id = db.Column(db.Integer, db.ForeignKey("email_templates.id"))
+    status = db.Column(db.String(32), default="draft")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    template = db.relationship("EmailTemplate", lazy="joined")
 
-class PlanPackItem(Base):
-    __tablename__ = "plan_pack_items"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    plan_pack_id = Column(Integer, ForeignKey("plan_packs.id"))
-    supplement_id = Column(String)
-    dose = Column(Float)
-    unit = Column(String)
+class ConsultationSlot(db.Model):
+    __tablename__ = "consultation_slots"
+    id = db.Column(db.Integer, primary_key=True)
+    consultant_name = db.Column(db.String(120), nullable=False)
+    start_time = db.Column(db.DateTime, nullable=False)
+    end_time = db.Column(db.DateTime, nullable=False)
+    status = db.Column(db.String(32), default="open")
+    zoom_url = db.Column(db.String(500), default="")
+    notes = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class ZoomLink(db.Model):
+    __tablename__ = "zoom_links"
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(120), nullable=False)
+    url = db.Column(db.String(500), nullable=False)
+    description = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
