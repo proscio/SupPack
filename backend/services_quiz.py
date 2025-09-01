@@ -56,10 +56,11 @@ def craft_plan(answers: Dict[str, Any]) -> Dict[str, Any]:
     # Simple policy examples; you can later externalize to config
     # - Choose exactly 1 base protein, prefer dairy-free if lactose intolerance
     bases = [s for s in picks if s.category == "base"]
-    if answers.get("lactose_intolerance") == "yes":
-        bases = [s for s in bases if s.is_dairy_free]
+    # prioritize constraints first to avoid falling back to an ineligible first item
     if answers.get("diet") == "vegan":
         bases = [s for s in bases if s.is_vegan]
+    if answers.get("lactose_intolerance") == "yes":
+        bases = [s for s in bases if s.is_dairy_free]
     base_choice = bases[:1]
     for s in base_choice:
         plan["base"].append({
